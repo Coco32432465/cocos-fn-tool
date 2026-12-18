@@ -137,8 +137,8 @@
     if (any) {
       var early = zones.filter(function (z) { return z.k <= 3 && z.n >= 2; }), late = zones.filter(function (z) { return z.k >= 6 && z.n >= 2; });
       var lowE = early.length && avg(early.map(function (z) { return z.okPct; })) < 60, lowL = late.length && avg(late.map(function (z) { return z.okPct; })) < 60;
-      if (lowE) tips.push('Du rotierst in den frühen Zonen oft zu spät. Starte direkt, wenn die neue Zone erscheint, und nutze die Zeit zum Looten unterwegs.');
-      if (lowL) tips.push('In den späten Zonen bist du oft außerhalb der nächsten Zone. Lege vor Zone 6 deine Endposition fest und gehe früh Richtung Innenseite.');
+      if (lowE) tips.push('In den frühen Zonen erwischt dich oft der Sturm. Starte direkt, wenn die neue Zone erscheint, und nutze die Zeit zum Looten unterwegs.');
+      if (lowL) tips.push('In den späten Zonen erwischt dich der Sturm oft, obwohl die Zone erreichbar war. Lege vor Zone 6 deine Endposition fest und rotiere direkt beim Zonen-Ping.');
       if (storm >= Math.max(2, G.length * 0.3)) tips.push('In ' + Math.round(100 * storm / G.length) + ' % deiner Games nimmst du Sturmschaden. Fülle vor jedem Zonenzug Heilung auf und plane den Weg zuerst.');
       if (team >= Math.max(2, G.length * 0.3)) tips.push('Dein Team ist oft zu weit auseinander (' + Math.round(100 * team / G.length) + ' % der Games). Rotiert gemeinsam und sagt den Weg an.');
       if (!tips.length) tips.push('Deine Rotation ist solide. Achte weiter auf den hohen Layer in den späten Zonen.');

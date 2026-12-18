@@ -206,6 +206,37 @@
     return { c: [e.N.x, e.N.y, e.N.r], nx: nz ? [nz.N.x, nz.N.y, nz.N.r] : null, n: i + 2, shr: false, hold: nz ? nz.s : null, f: e.f };
   }
   CFT.zoneState = zoneState;
+
+  /* ------------------------------------------------------------------ Erreichbarkeit der Zone (fair bewerten)
+     Wer ab Zeit t0 von Position p mit RUN cm/s auf dem kürzesten Weg läuft: wie weit liegt er im Zonenzug z
+     höchstens hinter der Sturmkante? <= 0 heißt: ohne Sturmschaden machbar. Punkte in alter UND neuer Zone
+     sind während des ganzen Zugs sicher, deshalb reicht die Kante des wandernden Kreises. */
+  var RUN = 600; /* cm/s, Laufen mit etwas Sprint – lieber großzügig, damit keine unmöglichen Vorwürfe entstehen */
+  function stormLag(z, p, t0, v) {
+    v = v || RUN;
+    var len = Math.max(1, z.f - z.s), steps = Math.min(240, Math.max(10, Math.ceil(len))), worst = -Infinity, wt = z.s;
+    for (var i = 0; i <= steps; i++) {
+      var t = z.s + len * i / steps, u = i / steps;
+      var cx = lerp(z.L.x, z.N.x, u), cy = lerp(z.L.y, z.N.y, u), r = lerp(z.L.r, z.N.r, u);
+      var need = Math.hypot(p[0] - cx, p[1] - cy) - r - v * Math.max(0, t - t0);
+      if (need > worst) { worst = need; wt = t; }
+    }
+    /* Sturmsekunden, die selbst ein idealer Läufer (ab t0 direkt zur neuen Zone) abbekommt */
+    var sec = 0, x = p[0], y = p[1];
+    for (var tt = Math.min(t0, z.s); tt < z.f + 120; tt += 1) {
+      var uu = Math.max(0, Math.min(1, (tt - z.s) / len)), r2 = lerp(z.L.r, z.N.r, uu);
+      var dn = Math.hypot(z.N.x - x, z.N.y - y);
+      if (tt >= t0 && dn > z.N.r * 0.9) { var st = Math.min(v, dn - z.N.r * 0.9); x += (z.N.x - x) / dn * st; y += (z.N.y - y) / dn * st; }
+      if (tt >= t0 && Math.hypot(x - lerp(z.L.x, z.N.x, uu), y - lerp(z.L.y, z.N.y, uu)) > r2) sec++;
+      if (tt >= z.f && dn <= z.N.r) break;
+    }
+    return { cm: worst, t: wt, sec: sec };
+  }
+  CFT.stormLag = stormLag;
+  CFT.RUN = RUN;
+  /* Sturmschaden pro Sekunde (ungefähr, Battle Royale) je Zonennummer */
+  function stormDps(n) { return n <= 2 ? 1 : n === 3 ? 2 : n === 4 ? 5 : n === 5 ? 8 : 10; }
+  CFT.stormDps = stormDps;
   function zoneNo(R, t) { return zoneState(R, t).n; }
 
   /* ------------------------------------------------------------------ Momentaufnahme für die Mini-Maps */
@@ -454,14 +485,35 @@
     function meters(cm) { return Math.round(cm / 100); }
     function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
 
-    /* --- Analyse: Rotation je Zonenzug --- */
+    /* --- Analyse: Rotation je Zonenzug ---
+       Fair bewerten: Vorwurf nur, wenn (1) du ab Zugbeginn den Sturm nicht mehr einholen konntest,
+       (2) die Zone beim Anzeigen aber noch ohne Sturm erreichbar war und (3) du wirklich im Sturm warst. */
     var mis = [], good = [], rot = [];
+    function stormTime(t0, t1) {
+      var n = 0, last = null;
+      mp.pts.forEach(function (a) {
+        if (a[0] < t0 || a[0] > t1) return;
+        var zs = zoneState(R, a[0]), out = (a[4] & F_STORM) || (zs.c[2] > 0 && dist([a[1], a[2]], [zs.c[0], zs.c[1]]) > zs.c[2] * 1.01 + 200);
+        if (out) n += last == null ? 1 : Math.min(5, Math.max(0, a[0] - last));
+        last = a[0];
+      });
+      return Math.round(n);
+    }
     Zs.forEach(function (z, idx) {
       var k = idx + 1;
-      var rec = { k: k, s: z.s, gap: null, ok: null, team: null };
+      var rec = { k: k, s: z.s, gap: null, ok: null, team: null, forced: false, forcedCm: 0 };
       if (alive(mp, z.s)) {
         var pm = posAt(mp, z.s), gap = dist(pm, [z.N.x, z.N.y]) - z.N.r;
-        rec.gap = gap; rec.ok = gap <= Math.max(1500, 0.02 * z.N.r);
+        rec.gap = gap;
+        /* Ab wann war die Zone bekannt? Ende des vorherigen Zugs (bzw. kurz nach der Landung) */
+        var tRev = idx > 0 ? Zs[idx - 1].f : Math.max(landT != null ? landT : 0, z.s - 90);
+        tRev = Math.min(tRev, z.s);
+        var pr = (alive(mp, tRev) && CFT.started(mp, tRev) && !(flagsAt(mp, tRev) & F_AIR)) ? posAt(mp, tRev) : null;
+        var lagNow = stormLag(z, pm, z.s), lagRev = pr ? stormLag(z, pr, tRev) : lagNow;
+        var late = lagNow.cm > 1500, forced = lagRev.cm > 1500;
+        var stS = stormTime(z.s, Math.min(z.f + 15, mp.dead != null ? mp.dead : Infinity));
+        rec.forced = forced; rec.forcedCm = Math.max(0, lagRev.cm); rec.forcedS = forced ? lagRev.sec : 0;
+        rec.ok = !(late && !forced && stS >= 3);
         var allIn = true, cnt = 1;
         for (var j = 1; j < tn; j++) {
           if (!alive(players[j], z.s)) continue;
@@ -469,28 +521,28 @@
           var q = posAt(players[j], z.s);
           if (!q || dist(q, [z.N.x, z.N.y]) > z.N.r) allIn = false;
         }
-        rec.team = allIn && cnt >= 2 && rec.ok;
-        if (!rec.ok && gap > Math.max(2500, 0.04 * z.N.r)) {
+        rec.team = allIn && cnt >= 2 && gap <= Math.max(1500, 0.02 * z.N.r);
+        if (!rec.ok) {
           var pres = 0, inn = 0;
           foesAll.forEach(function (p) { if (!present(p, z.s)) return; var q2 = posAt(p, z.s); if (!q2) return; pres++; if (inZone(q2, z.N)) inn++; });
           var pct = pres >= 6 ? Math.round(100 * inn / pres) : null;
-          var lead = Math.round(gap / speedMe(z.s)), stS = 0, gm = meters(gap);
-          mp.pts.forEach(function (a) { if (a[0] >= z.s && a[0] <= z.f + 15 && (a[4] & F_STORM)) stS++; });
-          var facts = [gm + ' m außerhalb'];
+          var lm = meters(lagNow.cm), lead = Math.max(5, Math.round(lagNow.cm / RUN) + 3), hold = Math.round(z.s - tRev), dmg = stS * stormDps(k + 1);
+          var facts = [lm + ' m hinter der Sturmkante', stS + ' s im Sturm', 'ca. ' + dmg + ' HP Sturmschaden'];
           if (pct != null) facts.push(pct + ' % der Gegner schon drin');
-          if (stS >= 3) facts.push(stS + ' s im Sturm');
-          facts.push('~' + lead + ' s Vorlauf nötig');
-          mis.push({ t: z.s, kind: 'rot', sev: Math.min(480, gap / 100 + 25 * k), val: gm + ' m', unit: 'außerhalb', zone: k + 1, facts: facts,
-            txt: 'Zone ' + (k + 1) + ' zog zu und du standest noch ' + gm + ' m außerhalb der nächsten Zone' + (pct != null && pct >= 50 ? ' – ' + pct + ' % der Gegner waren schon drin.' : '.'),
-            better: gap > 30000
-              ? 'Du hast den Zonen-Ping verpasst: bei ' + gm + ' m Abstand musst du etwa ' + lead + ' s VOR dem Zonenzug losgehen. Rotiere, sobald die nächste Zone angezeigt wird, und sag es deinem Team an.'
-              : 'Starte rund ' + Math.max(5, lead) + ' s früher' + (stS >= 3 ? ' und nimm die Kante der neuen Zone, statt quer durch den Sturm zu laufen.' : ', damit du vor dem Zug im neuen Kreis stehst.') + ' Wer zu spät kommt, trifft auf Gegner, die schon Position haben.' });
+          mis.push({ t: z.s, kind: 'rot', sev: Math.min(480, 120 + lagNow.cm / 100 + 25 * k + dmg), val: stS + ' s', unit: 'im Sturm', zone: k + 1, facts: facts,
+            txt: 'Zone ' + (k + 1) + ' zog zu und du warst zu weit weg: selbst mit sofortigem Loslaufen fehlten dir rund ' + lm + ' m auf die Sturmkante – du warst ' + stS + ' s im Sturm (ca. ' + dmg + ' HP).',
+            better: 'Die Zone war erreichbar: sie war schon ' + (hold > 0 ? hold + ' s' : 'kurz') + ' vor dem Zug sichtbar. Wärst du etwa ' + lead + ' s früher losgelaufen, hättest du sie ohne Sturmschaden erreicht. Rotiere beim Zonen-Ping, nimm den kürzesten Weg zur Kante und sag es deinem Team an.' });
         } else if (rec.team) {
           good.push({ t: z.s, txt: 'Das ganze Team war schon in der nächsten Zone (Zone ' + (k + 1) + ') – saubere Rotation.' });
         }
       }
       rot.push(rec);
     });
+    function forcedAt(t) {
+      var zi = -1;
+      for (var q = 0; q < Zs.length; q++) if (Zs[q].s <= t) zi = q;
+      return zi >= 0 && rot[zi] ? rot[zi] : null;
+    }
 
     /* --- Analyse: Sturm --- */
     var stormSec = 0, runs = [], cu = null;
@@ -504,13 +556,22 @@
       } else if (cu && a[0] - cu.e > 4) { runs.push(cu); cu = null; }
     });
     if (cu) runs.push(cu);
-    runs.filter(function (r) { return r.e - r.s >= 8; }).sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); }).slice(0, 2).forEach(function (r) {
-      var secs = Math.round(r.e - r.s), zz = zoneNo(R, r.s), p0 = posAt(mp, r.s), p1 = posAt(mp, r.e), run = p0 && p1 ? meters(dist(p0, p1)) : null;
-      var facts = [secs + ' s im Sturm', 'Zone ' + zz];
+    /* Nur vermeidbare Sturmzeit ist ein Fehler: Anteil, der durch eine unerreichbare Zone erzwungen war, abziehen */
+    runs.map(function (r) {
+      var secs = Math.round(r.e - r.s), zz = zoneNo(R, r.s), fr = forcedAt(r.e), forcedS = fr && fr.forced ? fr.forcedS + 4 : 0;
+      return { r: r, secs: secs, zz: zz, forcedS: Math.min(secs, forcedS), extra: secs - Math.min(secs, forcedS), dps: stormDps(zz) };
+    }).filter(function (o) { return o.secs >= 8 && o.extra >= 8 && o.extra * o.dps >= 12; }).sort(function (a, b) { return b.extra * b.dps - a.extra * a.dps; }).slice(0, 2).forEach(function (o) {
+      var r = o.r, secs = o.secs, zz = o.zz, p0 = posAt(mp, r.s), p1 = posAt(mp, r.e), run = p0 && p1 ? meters(dist(p0, p1)) : null, dmg = secs * o.dps;
+      var facts = [secs + ' s im Sturm', 'Zone ' + zz, 'ca. ' + dmg + ' HP Sturmschaden'];
+      if (o.forcedS) facts.push('ca. ' + o.forcedS + ' s davon unvermeidbar');
       if (run != null) facts.push(run + ' m Strecke');
-      mis.push({ t: r.s, kind: 'storm', sev: Math.min(420, secs * 2 + 15 * zz), val: secs + ' s', unit: 'im Sturm', zone: zz, facts: facts,
-        txt: 'Du hast ' + secs + ' s im Sturm gestanden (Zone ' + zz + ')' + (run != null && run > 60 ? ' und dabei ' + run + ' m zurückgelegt.' : '.'),
-        better: 'Der Sturm kostet dich Leben und Heilung. Verlasse deinen Spot schon beim Zonen-Ping und laufe an der Kante entlang – ' + (zz >= 5 ? 'ab Zone ' + zz + ' tickt er so stark, dass jede Sekunde zählt.' : 'plane die Rotation so, dass du den Kreis vor dem Zug erreichst.') });
+      mis.push({ t: r.s, kind: 'storm', sev: Math.min(420, o.extra * o.dps / 2 + 60 + 15 * zz), val: secs + ' s', unit: 'im Sturm', zone: zz, facts: facts,
+        txt: o.forcedS
+          ? 'Du warst ' + secs + ' s im Sturm (Zone ' + zz + ', ca. ' + dmg + ' HP) – die Zone lag zwar außer Reichweite, aber nur etwa ' + o.forcedS + ' s davon waren nicht zu vermeiden.'
+          : 'Du hast ' + secs + ' s im Sturm gestanden (Zone ' + zz + ', ca. ' + dmg + ' HP)' + (run != null && run > 60 ? ' und dabei ' + run + ' m zurückgelegt.' : '.'),
+        better: o.forcedS
+          ? 'Wenn die Zone nicht erreichbar ist: heile vorher voll, lauf auf dem kürzesten Weg zur Kante und halte unterwegs nicht für Fights oder Loot an.'
+          : 'Der Sturm kostet dich Leben und Heilung. Verlasse deinen Spot schon beim Zonen-Ping und laufe an der Kante entlang – ' + (zz >= 5 ? 'ab Zone ' + zz + ' tickt er mit ca. ' + o.dps + ' HP pro Sekunde, jede Sekunde zählt.' : 'plane die Rotation so, dass du den Kreis vor dem Zug erreichst.') });
     });
 
     /* --- Analyse: Position in den Zonen 4-7 (Rand vs. deep) und Höhe ab Zone 7 --- */
@@ -529,7 +590,8 @@
         var q = posAt(p, th);
         if (q && inZone(q, z.N)) inside.push(dist(q, [z.N.x, z.N.y]) / z.N.r);
       });
-      if (n <= 7 && relMe <= 1.0 && inside.length >= 6) {
+      var nz = Zs[idx + 1], towardNext = !!(nz && dist(pme, [nz.N.x, nz.N.y]) <= nz.N.r);
+      if (n <= 7 && relMe <= 1.0 && inside.length >= 6 && !towardNext) {
         var outer = inside.filter(function (r) { return r > relMe; }).length, pOut = outer / inside.length;
         if (relMe > 0.65 && pOut < 0.35) {
           var central = Math.round(100 * (1 - pOut));
@@ -604,6 +666,10 @@
             ? 'Der Landeplatz war zu heiß: lande dort, wo höchstens 1–2 Teams hinfallen, und hol dir erst Waffe, Schild und Mats. Den ersten Fight nimmst du nur mit Ausrüstung.'
             : (dm != null && dm > 50 ? 'Auf Distanz (' + dm + ' m) ohne Deckung verlierst du den Schlagabtausch. Nach der Landung zuerst Cover suchen und Waffe looten, statt offen über das Feld zu laufen.'
               : 'Prüfe nach der Landung zuerst, wer in der Nähe ist. Erst Waffe und Heilung looten, dann den Fight annehmen – nicht sofort pushen.') };
+      } else if (inStorm && forcedAt(tk) && forcedAt(tk).forced) {
+        item = { kind: 'storm', sev: 620, val: 'Game over', unit: '', facts: ['Zone ' + zn, 'Zone nicht ohne Sturm erreichbar'].concat(bf),
+          txt: 'Du bist in Zone ' + zn + ' im Sturm ' + verb + by + (dm != null ? ' (' + dm + ' m)' : '') + ' – die neue Zone war von deiner Position aus nicht mehr ohne Sturm erreichbar.',
+          better: 'Das war vor allem Zonen-Pech. Was trotzdem hilft: im Endgame möglichst zentral im Kreis stehen, damit jede nächste Zone erreichbar bleibt, Heilung für den Weg durch den Sturm aufheben und auf dem kürzesten Weg zur Kante laufen, statt unterwegs zu kämpfen.' };
       } else if (inStorm) {
         item = { kind: 'storm', sev: 780, val: 'Game over', unit: '', facts: ['Zone ' + zn, rel > 1 ? Math.round((rel - 1) * 100) + ' % außerhalb des Kreises' : 'im Sturm'].concat(bf),
           txt: 'Du bist in Zone ' + zn + ' im bzw. am Sturm ' + verb + by + (dm != null ? ' (' + dm + ' m)' : '') + ' – du hast die Zone zu spät erreicht und warst dadurch geschwächt.',
