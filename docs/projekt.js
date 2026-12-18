@@ -7,7 +7,7 @@
    aufwand: 'S' (Stunden) | 'M' (ein Abend) | 'L' (mehrere Tage)
    ============================================================================ */
 window.PROJEKT = {
-  stand: '2026-10-17',
+  stand: '2026-12-18',
 
   /* Update, das gerade auf Freigabe wartet (null = keins) */
   freigabe: null,
@@ -20,6 +20,7 @@ window.PROJEKT = {
     { status: 'fertig', bereich: 'App', text: 'Coach-Notizen: Markierungen und Kommentare im Replay speichern (0.30.0)' },
     { status: 'fertig', bereich: 'App', text: 'Duo-Synergie: zwei Spieler vergleichen, wer stirbt zuerst und wer rotiert früher (0.31.0)' },
     { status: 'fertig', bereich: 'App', text: 'Gegner-Scouting: Spielweise der Gegner in einer Zone aus dem Replay zusammenfassen (0.32.0)' },
+    { status: 'fertig', bereich: 'App', text: 'Neue Karten: Barrier Bay (BR) und Doomsday Island (Reload), automatisch nach Modus (0.33.0)' },
     { status: 'fertig', bereich: 'Discord', text: 'Rollen-Stufen Bronze bis Diamant nach Season-Level oder Streak (0.27.0)' },
     { status: 'fertig', bereich: 'App', text: 'Replay-Tresor: wichtige Replays mit Notiz sichern, auch wenn Fortnite sie löscht (0.28.0)' },
     { status: 'fertig', bereich: 'App', text: 'Daily Spin mit seltenen Gewinnen: Farbschema, Titel oder Bonustag, vom Server ausgelost (0.29.0)' },
