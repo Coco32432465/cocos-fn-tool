@@ -1446,6 +1446,21 @@ function updHUD(t){if(R){updRealHUD(t);return}var me=V.P[0],dead=me.dead!=null&&
 function pos(p,t){if(R)return rpos(p,t);var tt=p.dead!=null?Math.min(t,p.dead):t,f=Math.max(0,tt)/DUR*(p.pts.length-1),i=Math.min(Math.floor(f),p.pts.length-2),u=f-i,a=p.pts[i],b=p.pts[i+1];return[lerp(a[0],b[0],u),lerp(a[1],b[1],u)]}
 function size(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height}
 function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60);return(m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+/* Hintergrund neben der Karte: dieselbe Karte stark weichgezeichnet und abgedunkelt, damit kein leerer Rand bleibt */
+/* Kartenbild mit weich auslaufenden Rändern, damit es in den Hintergrund übergeht statt als Kasten zu stehen */
+var SOFT={};
+function softMap(img){
+ if(!img||!img.width)return img;var k=(img.src||'gen')+'|'+img.width,c=SOFT[k];if(c)return c;
+ var w=img.width,h=img.height,f=Math.round(Math.min(w,h)*.07);c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.drawImage(img,0,0);
+ g.globalCompositeOperation='destination-out';
+ [[0,0,f,0,0,0,f,h],[w,0,w-f,0,w-f,0,f,h],[0,0,0,f,0,0,w,f],[0,h,0,h-f,0,h-f,w,f]].forEach(function(q){var gr=g.createLinearGradient(q[0],q[1],q[2],q[3]);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(q[4],q[5],q[6],q[7])});
+ SOFT[k]=c;return c}
+var BDC={};
+function mapBackdrop(img,ox,oy,s){
+ if(!img||!img.width)return;var k=(img.src||'gen')+'|'+(CF.mapId||''),c=BDC[k];
+ if(!c){c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');g.filter='blur(14px) saturate(1.2)';g.drawImage(img,-24,-24,304,304);g.filter='none';BDC[k]=c}
+ var S=Math.max(W,H)*1.25;ctx.save();ctx.globalAlpha=.5;ctx.drawImage(c,ox+s/2-S/2,oy+s/2-S/2,S,S);ctx.restore();
+ var gr=ctx.createRadialGradient(ox+s/2,oy+s/2,s*.45,ox+s/2,oy+s/2,Math.max(W,H)*.75);gr.addColorStop(0,'rgba(10,10,12,.05)');gr.addColorStop(1,'rgba(10,10,12,.7)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);}
 function draw(){
  if(!W)return;var t=V.t,z=zoneAt(t),s=Math.min(W,H)*.97*V.zoom;
  if(V.follow&&R&&V.P[0]){var fp=pos(V.P[0],Math.min(t,V.P[0].dead!=null?V.P[0].dead:t));V.cx+=(fp[0]-V.cx)*.25;V.cy+=(fp[1]-V.cy)*.25}
@@ -1453,11 +1468,12 @@ function draw(){
  var ox=W/2-V.cx*s,oy=H/2-V.cy*s;
  function X(x){return ox+x*s}function Y(y){return oy+y*s}
  ctx.clearRect(0,0,W,H);
- if(V.map)ctx.drawImage(MAPIMG||GEN,ox,oy,s,s);else{ctx.fillStyle='#101018';ctx.fillRect(ox,oy,s,s)}
- ctx.strokeStyle='#ffffff2a';ctx.lineWidth=1;ctx.strokeRect(ox,oy,s,s);
- ctx.save();ctx.beginPath();ctx.rect(ox,oy,s,s);ctx.arc(X(z.c[0]),Y(z.c[1]),z.c[2]*s,0,6.2832);ctx.clip('evenodd');
- ctx.fillStyle='rgba(76,29,149,.5)';ctx.fillRect(ox,oy,s,s);ctx.strokeStyle='rgba(168,85,247,.38)';ctx.lineWidth=2;ctx.beginPath();
- var hs=Math.min(s,Math.max(W,H)*1.6),h0=Math.max(ox,-20),h1=Math.min(ox+s,W+20),hy=Math.max(oy,-20),hb=Math.min(oy+s,H+20);for(var q=h0-(hb-hy);q<h1;q+=14){ctx.moveTo(q,hb);ctx.lineTo(q+(hb-hy),hy)}ctx.stroke();ctx.restore();
+ if(V.map)mapBackdrop(MAPIMG||GEN,ox,oy,s);
+ if(V.map)ctx.drawImage(softMap(MAPIMG||GEN),ox,oy,s,s);else{ctx.fillStyle='#101018';ctx.fillRect(ox,oy,s,s)}
+ if(!V.map){ctx.strokeStyle='#ffffff2a';ctx.lineWidth=1;ctx.strokeRect(ox,oy,s,s)}
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(X(z.c[0]),Y(z.c[1]),z.c[2]*s,0,6.2832);ctx.clip('evenodd');
+ ctx.fillStyle='rgba(76,29,149,.5)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(168,85,247,.38)';ctx.lineWidth=2;ctx.beginPath();
+ var hs=Math.min(s,Math.max(W,H)*1.6),h0=-20,h1=W+20,hy=-20,hb=H+20;for(var q=h0-(hb-hy);q<h1;q+=14){ctx.moveTo(q,hb);ctx.lineTo(q+(hb-hy),hy)}ctx.stroke();ctx.restore();
  ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=12;ctx.strokeStyle='#b57bff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X(z.c[0]),Y(z.c[1]),z.c[2]*s,0,6.2832);ctx.stroke();ctx.restore();
  if(z.nx){ctx.save();ctx.setLineDash([9,7]);ctx.strokeStyle='#d8b4fe';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(z.nx[0]),Y(z.nx[1]),z.nx[2]*s,0,6.2832);ctx.stroke();ctx.restore()}
  if(V.trail)for(var m=TN-1;m>=0;m--){var p=V.P[m],te=p.dead!=null?Math.min(t,p.dead):t,c=TC[m],TRL=28,pts=[],ts;
