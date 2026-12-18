@@ -92,7 +92,7 @@
   }
   $('cmb').onclick = close;
   document.addEventListener('keydown', function (e) { if (e.code === 'Escape' && root.classList.contains('on')) { var pm = $('poimap'); if (pm && !pm.hidden) return; e.stopPropagation(); close(); } }, true);
-  window.cftModes = { open: open, close: close, register: function (id, M) { MODES[id] = M; } };
+  window.cftModes = { current: function () { return cur; }, open: open, close: close, register: function (id, M) { MODES[id] = M; } };
   function bind(btnId, mode) { var b = $(btnId); if (b) b.addEventListener('click', function (e) { e.stopPropagation(); open(mode); }); }
   CFT.modes = { bind: bind, esc: esc, fmt1: fmt1, store: store, fdate: fdate };
 
