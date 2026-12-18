@@ -14,19 +14,68 @@
   CFT.games = CFT.games || [];
   CFT.myName = CFT.myName || '';
 
-  /* ------------------------------------------------------------------ Kalibrierung */
-  var DEFAULT_H = 153000;
-  CFT.cal = CFT.cal || { swap: false, fx: false, fy: false, H: 153000, ox: 0.012, oy: -0.011, saved: false };
-  try {
-    if (root.localStorage) {
-      var sv = JSON.parse(root.localStorage.getItem('cft_cal5') || 'null');
-      if (sv && sv.H) { for (var k in sv) CFT.cal[k] = sv[k]; CFT.cal.saved = true; }
-    }
-  } catch (e) { /* ohne Speicher weiterarbeiten */ }
+  /* ------------------------------------------------------------------ Karten & Kalibrierung */
+  if (!CFT.MAPS && typeof require === 'function') { try { CFT.MAPS = require('./cft-maps.js'); } catch (e) { /* ohne Karten */ } }
+  CFT.MAPS = CFT.MAPS || {};
+  var DEFAULT_H = 155104;
+  CFT.mapId = 'br';
+  CFT.cal = { swap: false, fx: false, fy: false, H: DEFAULT_H, ox: 0, oy: 0, saved: false };
 
+  function calKey(id) { return 'cft_cal_' + id; }
+  function loadCal(id) {
+    try { if (root.localStorage) { var sv = JSON.parse(root.localStorage.getItem(calKey(id)) || 'null'); if (sv && sv.H) return sv; } } catch (e) { /* egal */ }
+    return null;
+  }
+  /** Basis-Umrechnung einer Karte (ohne Feinjustierung durch den Nutzer); fit = pro Replay angepasst (Reload) */
+  CFT.mapBase = function (id, fit) {
+    var M = CFT.MAPS[id] || {}, f = fit || {};
+    return { swap: false, fx: false, fy: false, H: f.H || M.H || DEFAULT_H, ox: f.ox != null ? f.ox : (M.ox || 0), oy: f.oy != null ? f.oy : (M.oy || 0), saved: false };
+  };
+  /** Aktive Karte setzen. Alle proj()/poiAt()-Aufrufe danach rechnen mit dieser Karte. */
+  CFT.useMap = function (id, fit) {
+    if (!CFT.MAPS[id]) id = 'br';
+    CFT.mapId = id; CFT.mapFit = fit || null;
+    var c = CFT.mapBase(id, fit), sv = loadCal(id);
+    if (sv) { for (var k in sv) c[k] = sv[k]; c.saved = true; }
+    CFT.cal = c;
+    return CFT.MAPS[id];
+  };
+  CFT.map = function () { return CFT.MAPS[CFT.mapId] || null; };
   CFT.saveCal = function () {
     CFT.cal.saved = true;
-    try { root.localStorage.setItem('cft_cal5', JSON.stringify(CFT.cal)); } catch (e) { /* egal */ }
+    try { root.localStorage.setItem(calKey(CFT.mapId), JSON.stringify(CFT.cal)); } catch (e) { /* egal */ }
+  };
+  CFT.resetCal = function () {
+    try { root.localStorage.removeItem(calKey(CFT.mapId)); } catch (e) { /* egal */ }
+    return CFT.useMap(CFT.mapId, CFT.mapFit);
+  };
+
+  /** Welche Karte gehört zu einem Replay? null = keine (anderer Modus oder Replay aus einer älteren Season) */
+  CFT.mapFor = function (playlist, startedUtc) {
+    var pl = String(playlist || ''), id = /reload|respawn/i.test(pl) ? 'reload' : 'br';
+    if (pl && id === 'br' && /creative|playground|figment|juno|sparks|pilgrim|delmar|blitz|sunflower|campaign|stw|habitat|lobby/i.test(pl)) id = null;
+    var M = id && CFT.MAPS[id];
+    if (M && M.from && startedUtc) { var t = Date.parse(startedUtc); if (isFinite(t) && t < Date.parse(M.from + 'T00:00:00Z')) return { id: id, old: true }; }
+    return id ? { id: id, old: false } : null;
+  };
+
+  /** Umrechnung für Karten ohne bekannte Weltkoordinaten (Reload): Spielerbewegungen nach dem Absprung
+   *  füllen fast die ganze Insel aus. Ihr Bereich (2.–98. Perzentil) wird auf den Inselrand im Bild gelegt. */
+  CFT.fitMap = function (id, P, tMin) {
+    var M = CFT.MAPS[id]; if (!M || !M.fit || !M.land) return null;
+    var xs = [], ys = [];
+    P.forEach(function (p) { p.pts.forEach(function (a) { if (a[0] >= (tMin || 0) && Math.abs(a[1]) < 170000 && Math.abs(a[2]) < 170000) { xs.push(a[1]); ys.push(a[2]); } }); });
+    if (xs.length < 60) return null;
+    xs.sort(function (a, b) { return a - b; }); ys.sort(function (a, b) { return a - b; });
+    var q = function (A, f) { return A[Math.min(A.length - 1, Math.max(0, Math.round(f * (A.length - 1))))]; };
+    var x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98), L = M.land;
+    /* Spieler kommen selten ganz an die Küste: Inselrand um 6 % nach innen ziehen */
+    var lw = (L[2] - L[0]) * 0.88, lh = (L[3] - L[1]) * 0.88;
+    if (x1 - x0 < 2000 || y1 - y0 < 2000) return null;
+    var sx = (x1 - x0) / lw, sy = (y1 - y0) / lh, sc = Math.abs(sx - sy) / Math.max(sx, sy) < 0.25 ? (sx + sy) / 2 : Math.max(sx, sy);
+    var H = sc / 2; /* u = x/(2H) + 0.5 + ox  ->  1 Bildbreite = 2H cm */
+    var cxW = (x0 + x1) / 2, cyW = (y0 + y1) / 2, cxI = (L[0] + L[2]) / 2, cyI = (L[1] + L[3]) / 2;
+    return { H: Math.round(H), ox: +(cxI - 0.5 - cxW / (2 * H)).toFixed(4), oy: +(cyI - 0.5 - cyW / (2 * H)).toFixed(4) };
   };
 
   /** Weltkoordinate (cm) -> Position auf dem Kartenbild (0..1) */
@@ -40,24 +89,19 @@
   /** Länge in Weltkoordinaten -> Länge im Kartenbild (0..1) */
   CFT.len = function (l) { return l / (2 * (CFT.cal.H || DEFAULT_H)); };
 
-  /* ------------------------------------------------------------------ POIs (Position auf dem Kartenbild, 0..1) */
-  CFT.POIS = [
-    ['Lifty Lodge', 0.333, 0.150], ['Freaky Fields', 0.600, 0.235], ['Wonkeeland', 0.745, 0.305], ['Chopped Shop', 0.172, 0.330],
-    ['Nightmare Neighborhood', 0.428, 0.372], ['Green Hill Zone', 0.317, 0.483], ["Reality's Reign", 0.545, 0.490],
-    ['Golden Grove', 0.789, 0.539], ['Stone Sanctum', 0.456, 0.631], ['Shaken Sanctuary', 0.667, 0.676],
-    ['Heatwave Harbor', 0.222, 0.683], ['Sunken Shores', 0.433, 0.794]
-  ];
-  /** nächster Ort zu einer Weltposition; innerhalb ~9 % der Kartenbreite = "in", sonst "bei" */
+  /* ------------------------------------------------------------------ POIs der aktiven Karte (Bildkoordinaten 0..1) */
+  Object.defineProperty(CFT, 'POIS', { configurable: true, get: function () { var M = CFT.map(); return (M && M.pois) || []; } });
+  /** nächster Ort zu einer Weltposition; innerhalb ~6 % der Kartenbreite = "in", sonst "bei" */
   CFT.poiAt = function (wx, wy) {
     var p = CFT.proj(wx, wy), best = null;
     CFT.POIS.forEach(function (q) { var d = Math.hypot(p[0] - q[1], p[1] - q[2]); if (!best || d < best.d) best = { name: q[0], d: d }; });
     if (!best) return null;
-    /* Nur innerhalb ~6 % der Kartenbreite zählt es als dieser Ort, sonst ist es freies Gelände */
     best.near = best.d <= 0.06;
     best.x = p[0]; best.y = p[1];
     best.label = best.near ? best.name : 'freies Gelände bei ' + best.name;
     return best;
   };
+  CFT.useMap('br');
 
   /* ------------------------------------------------------------------ Helfer */
   function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : (d === undefined ? null : d); }
@@ -365,7 +409,9 @@
       }
     }
     /* Modus erkennen: die Orte/Karte gelten nur fuer Reload. Andere Modi (oder Schalter in den Einstellungen aus) = keine Orte, Karte aus. */
-    var plRaw = String(meta.playlist || ''), isReload = /reload|respawn/i.test(plRaw), mapOn = !plRaw || isReload || CFT.mapAll();
+    var plRaw = String(meta.playlist || ''), isReload = /reload|respawn/i.test(plRaw), mf = CFT.mapFor(plRaw, meta.startedUtc),
+      mapId = mf ? mf.id : 'br', mapOn = !!(mf && !mf.old) || CFT.mapAll(), mapFit = CFT.fitMap(mapId, P, 60);
+    CFT.useMap(mapId, mapFit);
     var landPos = landT != null ? posAt(mp, landT + 3) : null, landPoi = landPos && mapOn ? CFT.poiAt(landPos[0], landPos[1]) : null;
     function nearestMate(t) {
       var best = null, me0 = posAt(mp, t);
@@ -782,7 +828,7 @@
     var title = (when ? when : base) + (pls ? ' · ' + pls : '') + (num(meta.round, 0) > 0 ? ' · Runde ' + meta.round : '');
 
     R.meta = { mode: plRaw ? (isReload ? 'Reload' : pls || 'Anderer Modus') : '', mapOn: mapOn, me: me.name, teamSize: tn, players: P.length, positions: O.reduce(function (s, p) { return s + p.pts.length; }, 0), kills: ev.length, zones: Zs.length,
-      place: place > 0 ? place : null, mis: mis.length, landT: landT, landPoi: landPoi ? landPoi.label : null, landName: landPoi ? (landPoi.near ? landPoi.name : 'Freies Gelände bei ' + landPoi.name) : null, landNear: landPoi ? !!landPoi.near : null, landPt: landPoi ? [Math.round(landPoi.x * 1000) / 1000, Math.round(landPoi.y * 1000) / 1000] : null, stormSec: Math.round(stormSec), playlist: pls };
+      place: place > 0 ? place : null, mis: mis.length, landT: landT, landPoi: landPoi ? landPoi.label : null, landName: landPoi ? (landPoi.near ? landPoi.name : 'Freies Gelände bei ' + landPoi.name) : null, landNear: landPoi ? !!landPoi.near : null, landPt: landPoi ? [Math.round(landPoi.x * 1000) / 1000, Math.round(landPoi.y * 1000) / 1000] : null, stormSec: Math.round(stormSec), playlist: pls, map: mapId, mapFit: mapFit, mapOld: !!(mf && mf.old) };
     var kills = num(me.kills, 0);
     var m = { n: title, pl: place > 0 ? place : 0, pts: 0, k: kills, g: L, s: 7, real: R, ph: ph, mis: mis };
     return { i: 0, c: res, rows: rows, ds: ds, win: win, ph: ph, tot: tot, m: m, real: R, mis: mis, rot: rot, fname: base };

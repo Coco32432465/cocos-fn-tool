@@ -95,7 +95,7 @@
     var M = {};
     G.forEach(function (g) {
       var me = meta(g), n = me.landName; if (!n) return;
-      var o = M[n] || (M[n] = { name: n, c: 0, tot: 0, pl: [], k: 0, early: 0, wins: 0, pts: [], near: me.landNear !== false });
+      var o = M[n] || (M[n] = { name: n, c: 0, tot: 0, pl: [], k: 0, early: 0, wins: 0, pts: [], near: me.landNear !== false, map: me.map || 'br' });
       o.c++; o.tot += g.tot || 0; o.k += (g.m && g.m.k) || 0;
       if (pl(g) > 0) o.pl.push(pl(g));
       if (pl(g) === 1) o.wins++;
@@ -104,7 +104,7 @@
     });
     return Object.keys(M).map(function (k) {
       var o = M[k];
-      return { name: o.name, c: o.c, score: r1(o.tot / o.c), place: o.pl.length ? r1(avg(o.pl)) : 0, kpg: r1(o.k / o.c), wins: o.wins, earlyPct: Math.round(100 * o.early / o.c), pts: o.pts, near: o.near };
+      return { name: o.name, c: o.c, score: r1(o.tot / o.c), place: o.pl.length ? r1(avg(o.pl)) : 0, kpg: r1(o.k / o.c), wins: o.wins, earlyPct: Math.round(100 * o.early / o.c), pts: o.pts, near: o.near, map: o.map };
     }).sort(function (a, b) { return b.c - a.c || b.score - a.score; });
   };
   /** Beste/schwächste Landung (ab 2 Landungen) und Textempfehlung */
