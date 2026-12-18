@@ -479,15 +479,21 @@
     if (!G.length) return empty(w);
     var L = ST.drops(G), adv = ST.dropAdvice(L);
     if (!L.length) { w.innerHTML = '<div class="emp"><b>Keine Landeorte erkannt</b>Bei deinen Replays konnte kein Landepunkt bestimmt werden.</div>'; return; }
-    var all = []; L.forEach(function (x) { x.pts.forEach(function (q) { all.push(q); }); });
+    var byMap = {}; L.forEach(function (x) { var k = x.map || 'br'; (byMap[k] = byMap[k] || []); x.pts.forEach(function (q) { byMap[k].push(q); }); });
+    var MP = (window.CFT && CFT.MAPS) || {}, srcFor = window.cftMapSrcFor || function () { return window.cftMapSrc; };
+    var mapsHtml = Object.keys(byMap).sort(function (a, b) { return byMap[b].length - byMap[a].length; }).map(function (k) {
+      var src = srcFor(k), M = MP[k];
+      if (!src) return '';
+      return (M ? '<p class="s" style="margin:0 0 6px">' + esc(M.mode + ' · ' + M.name) + '</p>' : '') + '<div class="cmw"><img alt="Karte" src="' + src + '">' + byMap[k].map(function (q) { return '<i style="left:' + q[0] * 100 + '%;top:' + q[1] * 100 + '%"></i>'; }).join('') + '</div>';
+    }).join('<div style="height:12px"></div>');
     var h = '<div class="two"><div class="pn"><h3>Deine Landeorte</h3>' + (adv.text ? '<p class="s">' + adv.text + '</p>' : '') + '<table class="tb"><tr><th>Ort</th><th>Landungen</th><th>Ø Note</th><th>Ø Platz</th><th>Elims</th><th>Früh tot</th></tr>'
       + L.map(function (x, i) {
         var cls = adv.best && x.name === adv.best.name ? 'hl' : adv.worst && x.name === adv.worst.name && adv.worst.name !== adv.best.name ? 'lw' : '';
         return '<tr class="cl" data-i="' + i + '"><td><b class="' + cls + '">' + esc(x.name) + '</b></td><td>' + x.c + '</td><td>' + fmt1(x.score / 10) + '</td><td>' + (x.place ? '#' + Math.round(x.place) : '–') + '</td><td>' + fmt1(x.kpg) + '</td><td>' + x.earlyPct + ' %</td></tr>';
       }).join('') + '</table><p class="s" style="margin-top:10px">Klicke auf einen Ort, um die Landepunkte auf der Karte zu sehen.</p></div>'
-      + '<div class="pn"><h3>Alle Landungen</h3>' + (window.cftMapSrc ? '<div class="cmw"><img alt="Karte" src="' + window.cftMapSrc + '">' + all.map(function (q) { return '<i style="left:' + q[0] * 100 + '%;top:' + q[1] * 100 + '%"></i>'; }).join('') + '</div>' : '<p class="s">Karte nicht verfügbar.</p>') + '</div></div>';
+      + '<div class="pn"><h3>Alle Landungen</h3>' + (mapsHtml || '<p class="s">Karte nicht verfügbar.</p>') + '</div></div>';
     w.innerHTML = h;
-    [].forEach.call(w.querySelectorAll('tr.cl'), function (r) { r.onclick = function () { var x = L[+r.dataset.i]; if (window.cftPoiMap) window.cftPoiMap({ n: x.name, pts: x.pts, near: x.near }); }; });
+    [].forEach.call(w.querySelectorAll('tr.cl'), function (r) { r.onclick = function () { var x = L[+r.dataset.i]; if (window.cftPoiMap) window.cftPoiMap({ n: x.name, pts: x.pts, near: x.near, map: x.map }); }; });
   }
   function renderRot(w) {
     var G = ST.sorted(games()).filter(function (g) { return g.real; });
