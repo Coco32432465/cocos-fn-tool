@@ -22,6 +22,7 @@ window.PROJEKT = {
     { status: 'fertig', bereich: 'App', text: 'Gegner-Scouting: Spielweise der Gegner in einer Zone aus dem Replay zusammenfassen (0.32.0)' },
     { status: 'fertig', bereich: 'App', text: 'Neue Karten: Barrier Bay (BR) und Doomsday Island (Reload), automatisch nach Modus (0.33.0)' },
     { status: 'fertig', bereich: 'App', text: 'Design-Überarbeitung: Hauptmenü, Dashboard-Slider, einheitliches NT-Logo, Kontrast und Tastatur-Fokus (0.34.0)' },
+    { status: 'fertig', bereich: 'App', text: 'Neue Navigation: feste Seitenleiste statt Kachelmenü, Tasten 1 bis 8 (0.35.0)' },
     { status: 'fertig', bereich: 'Discord', text: 'Rollen-Stufen Bronze bis Diamant nach Season-Level oder Streak (0.27.0)' },
     { status: 'fertig', bereich: 'App', text: 'Replay-Tresor: wichtige Replays mit Notiz sichern, auch wenn Fortnite sie löscht (0.28.0)' },
     { status: 'fertig', bereich: 'App', text: 'Daily Spin mit seltenen Gewinnen: Farbschema, Titel oder Bonustag, vom Server ausgelost (0.29.0)' },

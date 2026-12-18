@@ -1,7 +1,7 @@
 {
   "name": "cocos-fn-tool",
   "productName": "Coco's Fn Tool",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Fortnite Replay Analyse",
   "main": "main.js",
   "scripts": {

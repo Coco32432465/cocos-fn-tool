@@ -1492,6 +1492,7 @@ function draw(){
 function loop(ts){if(!document.body.classList.contains('vw'))return;var dt=Math.min((ts-last)/1000,.1);last=ts;
  if(V.play){var pt=V.t;V.t+=dt*V.sp*6;if(V.t>=DUR){V.t=DUR;setPlay(false)}
   for(var q=0;q<V.mis.length;q++){var mm=V.mis[q];if(!mm.done&&pt<mm.t&&V.t>=mm.t){V.t=mm.t;setPlay(false);draw();showMis(mm);break}}}draw();raf=requestAnimationFrame(loop)}
+window.cftViewerStop=function(){setPlay(false)};
 function setPlay(p){V.play=p;$('pi').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'}
 function seek(t){V.t=Math.max(0,Math.min(DUR,t));cur=-2;V.mis.forEach(function(m){if(m.t>V.t+1)m.done=false});hideMis();draw()}
 function showMis(m){m.done=true;$('mt1').textContent=fmt(m.t);$('mz').textContent='Zone '+(R&&m.zoneN?m.zoneN:zoneNo(m.t));$('md').textContent=m.txt;$('mbt').textContent=m.better;$('mr').textContent='✕ '+fmt(m.t);V.cm=m;V.laK=null;V.laHit=true;$('mis').hidden=false}
@@ -1554,8 +1555,8 @@ window.openViewer=function(i){
   $('vs').textContent=m.real?(m.pl>0?'Platz #'+m.pl+' · ':'')+m.k+' Elims · '+m.real.nPlayers+' Spieler'+(m.real.meta.landPoi?' · gelandet: '+m.real.meta.landPoi:'')+(m.real.meta.mode?' · '+m.real.meta.mode:'')+(m.real.meta.mapOn&&CF.MAPS[m.real.meta.map]?' · Karte: '+CF.MAPS[m.real.meta.map].name:m.real.meta.mapOld?' · Karte aus älterer Season':''):'Platz #'+m.pl+' · '+m.pts+' Pkt · '+m.k+' Elims';
   $('status').classList.toggle('real',!!m.real);$('mc').hidden=!m.real;$('cal').hidden=true;$('mg').textContent=m.g;$('mg').className=gc[m.g];
   $('sc').max=DUR;document.body.classList.remove('rp');document.body.classList.add('vw');size();setPlay(true);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
-  v.classList.remove('on')},400)};
-$('vb').onclick=function(){var v=$('veil');v.classList.add('on');setTimeout(function(){document.body.classList.remove('vw');v.classList.remove('on')},400)};
+  v.classList.remove('on')},150)};
+$('vb').onclick=function(){var v=$('veil');v.classList.add('on');setTimeout(function(){document.body.classList.remove('vw');v.classList.remove('on')},150)};
 $('mn').onclick=function(){hideMis();if(V.t<DUR)setPlay(true)};
 $('mr').onclick=function(){var m=V.cm;if(!m)return;seek(m.t-8);m.done=false;setPlay(true)};
 $('pp').onclick=function(){if(V.t>=DUR)V.t=0;setPlay(!V.play)};
@@ -1863,7 +1864,7 @@ function render(){
  $('mx').innerHTML=h;
  [].forEach.call($('mx').querySelectorAll('.cell:not(.none)'),function(el){el.onclick=function(){pick(+el.dataset.g)}});
  renderSel()}
-function go(on){var v=$('veil');v.classList.add('on');setTimeout(function(){on();v.classList.remove('on')},400)}
+function go(on){var v=$('veil');v.classList.add('on');setTimeout(function(){on();v.classList.remove('on')},150)}
 function openReport(){go(function(){document.body.classList.remove('vw');document.body.classList.add('rp');render();$('report').querySelector('.rbody').scrollTop=0})}
 $('rpo').onclick=openReport;$('vr').onclick=openReport;
 $('rv').onclick=function(){window.openViewer(window.__lastM||(CF.games[0]&&CF.games[0].m)||0)};$('rimp').onclick=function(){$('fi').click()};
@@ -2120,6 +2121,94 @@ document.addEventListener('keydown',function(e){if(e.code==='Escape'&&b.classLis
 window.showMenu=show;window.hideMenu=hide;
 show();
 document.getElementById("mtVod").addEventListener('click',function(){window.__menuUsed=1;if(window.cftStartLabel)window.cftStartLabel()});
+})();
+</script>
+<style>
+/* ===== 0.35.0 Feste Seitenleiste (ersetzt den Weg über das Kachelmenü) ===== */
+:root{--rail:232px}
+@media (max-width:1360px){:root{--rail:76px}}
+body.vw,body.rp{--rail:76px}
+body{padding-left:var(--rail);transition:padding-left var(--dur) var(--ease)}
+#viewer,#report,#cm,#menu{left:var(--rail)!important}
+#rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:76;display:flex;flex-direction:column;gap:4px;padding:16px 12px;
+ background:linear-gradient(180deg,rgba(var(--rgb),.07),transparent 40%),#08080b;border-right:1px solid rgba(var(--rgb),.16);transition:width var(--dur) var(--ease);overflow:hidden}
+#rail .rb{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;color:#fff;white-space:nowrap}
+#rail .rb svg{width:36px;height:36px;flex:none;filter:drop-shadow(0 0 8px rgba(var(--rgb),.6))}
+#rail .rb b{font:800 13px 'Orbitron',sans-serif;letter-spacing:.06em}#rail .rb b span{color:var(--acc)}
+#rail .rs{font:700 10px 'Rajdhani',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#5d5d6b;padding:12px 14px 4px;white-space:nowrap}
+#rail a{position:relative;display:flex;align-items:center;gap:13px;height:44px;padding:0 14px;border-radius:10px;color:#b4b4c2;text-decoration:none;cursor:pointer;
+ font:600 16px 'Rajdhani',sans-serif;white-space:nowrap;transition:background var(--dur-fast) var(--ease),color var(--dur-fast)}
+#rail a svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rail a:hover{background:rgba(var(--rgb),.09);color:#fff}
+#rail a.on{background:rgba(var(--rgb),.16);color:#fff}
+#rail a.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+#rail a.on svg{stroke:var(--acc-light)}
+#rail a kbd{margin-left:auto;font:600 11px 'Rajdhani',sans-serif;color:#5d5d6b;border:1px solid #ffffff14;border-radius:5px;padding:1px 6px}
+#rail .sp{flex:1}
+#rail a.lk::after{content:"";margin-left:auto;width:8px;height:8px;border-radius:50%;background:#facc15;box-shadow:0 0 8px #facc15}
+/* schmale Leiste: nur Icons, Name als Tooltip */
+@media (max-width:1360px){#rail .rb b,#rail a span,#rail a kbd,#rail .rs{display:none}#rail a{justify-content:center;padding:0}#rail .rb{justify-content:center;padding:4px 0 18px}}
+body.vw #rail .rb b,body.vw #rail a span,body.vw #rail a kbd,body.vw #rail .rs,body.rp #rail .rb b,body.rp #rail a span,body.rp #rail a kbd,body.rp #rail .rs{display:none}
+body.vw #rail a,body.rp #rail a{justify-content:center;padding:0}body.vw #rail .rb,body.rp #rail .rb{justify-content:center;padding:4px 0 18px}
+/* Doppelte Wege ausblenden: die Leiste ersetzt Menü-Knöpfe, Brand im Kopf und „← Menü“ */
+[data-menu],header .brand,.vtop .brand,#cm .ch .cb{display:none!important}
+#veil{transition:opacity .14s}
+header .ptitle{font:800 19px 'Orbitron',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;margin-right:auto}
+#cm.on{animation:railIn var(--dur) var(--ease-out)}
+@keyframes railIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#cm.on{animation:none}}
+</style>
+<nav id="rail" aria-label="Navigation">
+  <div class="rb"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">NT</text></svg><b>NINJAGO <span>TOOLS</span></b></div>
+  <div class="rs">Analyse</div>
+  <a data-go="home" title="VOD Review"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>VOD Review</span><kbd>1</kbd></a>
+  <a data-go="report" title="Runden-Report"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Runden-Report</span><kbd>2</kbd></a>
+  <a data-go="drop" data-t="mtDrop" title="Landung & Rotation"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Landung &amp; Rotation</span><kbd>3</kbd></a>
+  <div class="rs">Fortschritt</div>
+  <a data-go="season" data-t="mtSeason" title="Season-Pass"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M12 8l1.3 2.6 2.9.4-2.1 2 .5 2.9L12 14.5 9.4 15.9l.5-2.9-2.1-2 2.9-.4z"/></svg><span>Season-Pass</span><kbd>4</kbd></a>
+  <a data-go="spin" data-t="mtSpin" title="Daily Spin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12l-7.8 4.5"/></svg><span>Daily Spin</span><kbd>5</kbd></a>
+  <a data-go="team" data-t="mtTeam" title="Coach & Team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.2 4 2 4.5 4.6"/></svg><span>Coach &amp; Team</span><kbd>6</kbd></a>
+  <div class="rs">Tools</div>
+  <a data-go="pc" data-t="mtPc" title="PC-Check & Tweaks"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/></svg><span>PC-Check &amp; Tweaks</span><kbd>7</kbd></a>
+  <a data-go="patch" data-t="mtPatch" title="Patchnotes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg><span>Patchnotes</span><kbd>8</kbd></a>
+  <div class="sp"></div>
+  <a data-go="discord" title="Discord &amp; Lizenz"><svg viewBox="0 0 24 24"><path d="M7 7.5c3.3-1.3 6.7-1.3 10 0M7 16.5c3.3 1.3 6.7 1.3 10 0M6.5 7.5 4 15.5c1.3 1.4 2.6 2.1 4 2.4l1-2M17.5 7.5l2.5 8c-1.3 1.4-2.6 2.1-4 2.4l-1-2"/><circle cx="9.5" cy="12" r="1.2"/><circle cx="14.5" cy="12" r="1.2"/></svg><span>Discord &amp; Lizenz</span></a>
+  <a data-go="settings" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Einstellungen</span></a>
+</nav>
+<script>
+/* Seitenleiste: jeder Bereich mit einem Klick, ohne Umweg über das Kachelmenü */
+(function(){
+  var b=document.body,R=document.getElementById('rail'),$=function(i){return document.getElementById(i)},cur='home';
+  function leave(){
+    if(window.cftModes)window.cftModes.close();
+    b.classList.remove('mn');
+    if(b.classList.contains('vw')){b.classList.remove('vw');if(window.cftViewerStop)window.cftViewerStop()}
+    b.classList.remove('rp');
+  }
+  function lic(){return !window.cftLicense||window.cftLicense.ok()}
+  function go(k){
+    if(k==='settings'){if(window.openSettings)window.openSettings();return}
+    if(k==='discord'){var d=$('mdc');if(d)d.click();return}
+    if((k==='home'||k==='report')&&!lic()){window.cftLicense.open();return}
+    leave();window.__menuUsed=1;
+    if(k==='home'){if(window.cftStartLabel)window.cftStartLabel()}
+    else if(k==='report'){var r=$('rpo');if(r)r.click()}
+    else{var a=R.querySelector('[data-go="'+k+'"]'),t=a&&$(a.dataset.t);if(t)t.click()}
+    mark()}
+  function mark(){
+    var cm=$('cm'),k=b.classList.contains('vw')?'home':b.classList.contains('rp')?'report':(cm&&cm.classList.contains('on')&&window.cftModes&&window.cftModes.current&&window.cftModes.current())||(b.classList.contains('mn')?'':'home');
+    cur=k;[].forEach.call(R.querySelectorAll('a[data-go]'),function(a){var on=a.dataset.go===k;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    var h=R.querySelector('[data-go="home"]'),rp=R.querySelector('[data-go="report"]');[h,rp].forEach(function(x){x.classList.toggle('lk',!lic())})}
+  [].forEach.call(R.querySelectorAll('a[data-go]'),function(a){a.tabIndex=0;a.setAttribute('role','link');a.onclick=function(e){e.preventDefault();if(e.detail)a.blur();go(a.dataset.go)};a.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(a.dataset.go)}}});
+  new MutationObserver(mark).observe(b,{attributes:true,attributeFilter:['class']});
+  var cmo=function(){var cm=$('cm');if(cm)new MutationObserver(mark).observe(cm,{attributes:true,attributeFilter:['class']});else setTimeout(cmo,200)};cmo();
+  var keys=['home','report','drop','season','spin','team','pc','patch'];
+  document.addEventListener('keydown',function(e){if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;if(b.classList.contains('vw'))return;var n=+e.key;if(n>=1&&n<=8){e.preventDefault();go(keys[n-1])}});
+  var hd=document.querySelector('header');if(hd&&!hd.querySelector('.ptitle')){var t=document.createElement('h1');t.className='ptitle';t.textContent='VOD Review';hd.insertBefore(t,hd.firstChild)}
+  window.cftNav=go;
+  /* Start: mit gültiger Lizenz direkt ins VOD Review statt Kachelmenü */
+  function boot(){if(!window.__menuUsed&&lic()&&b.classList.contains('mn')){b.classList.remove('mn');window.__menuUsed=1}mark()}
+  setTimeout(boot,60);setTimeout(boot,1200);
 })();
 </script>
 </body>
