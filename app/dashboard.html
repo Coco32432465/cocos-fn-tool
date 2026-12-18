@@ -47,7 +47,7 @@
 
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{--bg:#0A0A0C;--panel:#121218;--acc:#FF003C;--acc2:#EF4444;--rgb:255,0,60;--rgb2:239,68,68;--acc-dark:#B0002A;--acc-light:#FF6B88;--acc-pale:#FFB3C0;--rgb-deep:110,0,25;--bad:#EF4444;--t1:#3a0813;--t2:#240510;--t3:#55091b;--t4:#330714;--t5:#2a0a14;--acc-pale2:#ffd5dc;--txt:#E8E8EE;--mute:#7C7C8A;--line:rgba(var(--rgb2),.2);
+:root{--bg:#0A0A0C;--panel:#121218;--acc:#FF003C;--acc2:#EF4444;--rgb:255,0,60;--rgb2:239,68,68;--acc-dark:#B0002A;--acc-light:#FF6B88;--acc-pale:#FFB3C0;--rgb-deep:110,0,25;--bad:#EF4444;--t1:#3a0813;--t2:#240510;--t3:#55091b;--t4:#330714;--t5:#2a0a14;--acc-pale2:#ffd5dc;--txt:#E8E8EE;--mute:#9090A0;--line:rgba(var(--rgb2),.2);
   color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%;background:var(--bg);color:var(--txt);font-family:'Rajdhani',system-ui,sans-serif;font-size:16px}
@@ -842,6 +842,28 @@ header .mbtn{margin-right:14px}
 #menu .tiles .art{height:46%;padding-top:14px}
 @media (max-width:1100px){#menu .tiles .art{height:56%;padding-top:22px}#menu{overflow-y:auto}#menu .tiles{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(190px,auto)}#mtVod{grid-column:1/-1;order:-1}}
 @media (max-width:600px){#menu .tiles{grid-template-columns:1fr}#mtVod{grid-column:auto}}
+
+/* ===== 0.34.0 Design-Überarbeitung (Review 18.12.2026) ===== */
+:root{--dur-fast:.15s;--dur:.22s;--dur-slow:.45s;--ease:cubic-bezier(.2,.7,.2,1);--ease-out:cubic-bezier(.16,1,.3,1)}
+/* Menü: Icon im Fluss statt absolut, damit es Titel nie überdeckt (Laptop 1280×760) */
+#menu .tiles .art{position:relative;flex:1 1 0;min-height:0;height:auto;width:100%;padding:6px 0 2px;transition:opacity var(--dur) var(--ease),transform var(--dur-slow) var(--ease-out)}
+.mt:hover .art,.mt:focus-visible .art{transform:translateY(-3px) scale(1.03)}
+@media (max-height:700px){#menu .tiles .art{display:none}}
+/* Menü: nur „Review starten“ ist der Hauptknopf, die anderen sind ruhiger und leuchten erst bei Hover */
+.mt:not(#mtVod) .go{background:rgba(var(--rgb),.1);border:1px solid rgba(var(--rgb),.5);color:var(--acc-pale);box-shadow:none;transition:background var(--dur) var(--ease),color var(--dur),box-shadow var(--dur)}
+.mt:not(#mtVod):hover .go,.mt:not(#mtVod):focus-visible .go{background:var(--acc);color:#fff;box-shadow:0 0 22px rgba(var(--rgb),.5)}
+.mt{transition:transform var(--dur) var(--ease-out),border-color var(--dur),box-shadow var(--dur)}
+.mt:active{transform:translateY(-4px) scale(.985)}
+/* Slider: Text bekommt eine dichte Unterlage und bleibt frei von den Pfeilen */
+.cap{padding:56px 64px 16px;background:linear-gradient(180deg,transparent 0,rgba(10,10,12,.82) 42%,#0A0A0C 100%)}
+.cap h3{text-shadow:0 2px 12px #000}
+.slider .nav{z-index:3}
+.slider .dots{z-index:3}
+/* Tabs: eine Zeile */
+.tab{white-space:nowrap}
+/* Sichtbarer Fokus für Tastatur */
+:where(button,a,[tabindex]):focus-visible{outline:2px solid var(--acc-light);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -849,7 +871,7 @@ header .mbtn{margin-right:14px}
 <header>
   <button class="mbtn" data-menu aria-label="Hauptmenü"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Hauptmenü</button>
   <div class="brand">
-    <svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">FN</text></svg>
+    <svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">NT</text></svg>
     <b class="disp">Ninjago <span>Tools</span></b>
   </div>
   <div class="sp"></div>
@@ -873,14 +895,6 @@ header .mbtn{margin-right:14px}
         <li><div class="grade g-d">D</div><div><b>Scrim Session</b><small>vor 4 Tagen</small></div><span class="pl">#31</span></li>
       </ul>
     </section>
-    <section class="panel">
-      <h2 class="disp">Social Media</h2>
-      <nav class="soc">
-        <a href="#" data-n="TikTok"><svg viewBox="0 0 24 24"><path d="M16.600 3a5.300 5.300 0 0 0 4 4.600v3.300a8.500 8.500 0 0 1-4-1.200v6.100a6.200 6.200 0 1 1-6.200-6.200c.3 0 .6 0 .9.100v3.400a2.900 2.900 0 1 0 2 2.700V3h3.300Z"/></svg>TikTok<em>→</em></a>
-        <a href="#" data-n="Twitch"><svg viewBox="0 0 24 24"><path d="M4 3 3 6.500V19h4.500v2.500H10L12.500 19h3.500L21 14V3H4Zm15 10-2.800 2.800h-4.500L9.200 18.300V15.800H6V5h13v8Zm-3.700-5.500H13.500v5h1.800v-5Zm-4.800 0H8.700v5h1.800v-5Z"/></svg>Twitch<em>→</em></a>
-        <a href="#" data-n="YouTube"><svg viewBox="0 0 24 24"><path d="M21.600 7.200a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800ZM10 15V9l5.200 3L10 15Z"/></svg>YouTube<em>→</em></a>
-      </nav>
-    </section>
   </aside>
 
   <!-- Zentrum -->
@@ -888,7 +902,7 @@ header .mbtn{margin-right:14px}
     <section class="panel">
       <div class="tabbar" role="tablist">
         <button class="tab on" data-t="cups" role="tab">Turniere &amp; Cups</button>
-        <button class="tab" data-t="up" role="tab">Ordner verknüpfen / Schnell-Upload</button>
+        <button class="tab" data-t="up" role="tab">Ordner &amp; Upload</button>
       </div>
       <div class="tp on" id="tp-cups"><button class="go cupbtn" id="rpo">Runden-Report öffnen · alle Runden &amp; Muster</button><div id="cupcal" class="cupcal" hidden></div><div class="cupbar" id="cupbar" hidden><label for="cupsel" class="disp">Cup</label><select id="cupsel" aria-label="Cup auswählen"></select></div><ul class="cups" id="cups"></ul></div>
       <div class="tp" id="tp-up">
@@ -969,6 +983,14 @@ header .mbtn{margin-right:14px}
         <div class="stat"><small>Ø Platz</small><b id="pf4">12.4</b></div>
       </div>
     </section>
+    <section class="panel">
+      <h2 class="disp">Social Media</h2>
+      <nav class="soc">
+        <a href="#" data-n="TikTok"><svg viewBox="0 0 24 24"><path d="M16.600 3a5.300 5.300 0 0 0 4 4.600v3.300a8.500 8.500 0 0 1-4-1.200v6.100a6.200 6.200 0 1 1-6.200-6.200c.3 0 .6 0 .9.100v3.400a2.900 2.900 0 1 0 2 2.700V3h3.300Z"/></svg>TikTok<em>→</em></a>
+        <a href="#" data-n="Twitch"><svg viewBox="0 0 24 24"><path d="M4 3 3 6.500V19h4.500v2.500H10L12.500 19h3.500L21 14V3H4Zm15 10-2.800 2.800h-4.500L9.200 18.300V15.800H6V5h13v8Zm-3.700-5.500H13.500v5h1.800v-5Zm-4.800 0H8.700v5h1.800v-5Z"/></svg>Twitch<em>→</em></a>
+        <a href="#" data-n="YouTube"><svg viewBox="0 0 24 24"><path d="M21.600 7.200a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800ZM10 15V9l5.200 3L10 15Z"/></svg>YouTube<em>→</em></a>
+      </nav>
+    </section>
     <section class="panel" id="fokus" hidden>
       <h2 class="disp">Woran du arbeiten solltest</h2>
       <ul class="fokusl" id="fokusl"></ul>
@@ -983,7 +1005,7 @@ header .mbtn{margin-right:14px}
 <div id="viewer">
   <div class="vtop rtop">
     <button class="mbtn" data-menu aria-label="Hauptmenü"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Hauptmenü</button><button class="back" id="vb">← Dashboard</button>
-    <div class="brand sm"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">FN</text></svg><b class="disp">Ninjago <span>Tools</span></b></div>
+    <div class="brand sm"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">NT</text></svg><b class="disp">Ninjago <span>Tools</span></b></div>
     <nav class="vtabs" role="tablist"><button class="vtab" id="vr" role="tab">Runden-Report</button><button class="vtab on" id="vv" role="tab">Replay Viewer</button></nav>
     <div class="sp"></div>
     <div class="score" id="vscore" title="Durchschnitt aller Games"><small>Session-Score</small><b>–</b></div>
@@ -1065,7 +1087,7 @@ header .mbtn{margin-right:14px}
   </div>
 </div>
 <div id="report">
-  <div class="vtop rtop"><button class="mbtn" data-menu aria-label="Hauptmenü"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Hauptmenü</button><button class="back" id="rb">← Dashboard</button><div class="brand sm"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">FN</text></svg><b class="disp">Ninjago <span>Tools</span></b></div>
+  <div class="vtop rtop"><button class="mbtn" data-menu aria-label="Hauptmenü"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Hauptmenü</button><button class="back" id="rb">← Dashboard</button><div class="brand sm"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">NT</text></svg><b class="disp">Ninjago <span>Tools</span></b></div>
     <nav class="vtabs" role="tablist"><button class="vtab on" id="rcr" role="tab">Runden-Report</button><button class="vtab" id="rv" role="tab">Replay Viewer</button></nav>
     <small id="rs"></small><div class="sp"></div>
     <div class="score" id="rscore" title="Durchschnitt aller Games"><small>Session-Score</small><b>–</b></div>
@@ -1083,7 +1105,7 @@ header .mbtn{margin-right:14px}
   <div class="ob">
     <button class="skip" id="obs">Überspringen</button>
     <div class="obh">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">FN</text></svg>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 18 L168 40 L162 108 Q158 150 100 184 Q42 150 38 108 L32 40 Z" fill="#14141b" stroke-width="9" stroke-linejoin="round" style="stroke:var(--acc)"/><text x="100" y="118" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="58" style="fill:var(--acc)">NT</text></svg>
       <h2 class="disp">Willkommen bei Ninjago Tools</h2><p>In 3 Schritten zu deiner ersten VOD Review.</p>
     </div>
     <div class="steps" id="obst"></div>
